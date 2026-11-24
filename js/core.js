@@ -1,4 +1,4 @@
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.9.0';
 
 /* =========================================================
    Constants
@@ -149,7 +149,8 @@ var ICONS = {
   check: '<path d="M5 12l5 5L20 7"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  eye: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>'
 };
 function icon(name, size) { return '<svg aria-hidden="true" width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>'; }
 
@@ -164,7 +165,7 @@ function toast(msg, bad, action) {
   toastAct = action || null; t.className = 'toast show' + (bad ? ' bad' : '');
   clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = 'toast'; toastAct = null; }, action ? 7000 : 3200);
 }
-function toastAction() { var a = toastAct; toastAct = null; $('toast').className = 'toast'; if (a && a.fn) a.fn(); }function fail(e) { console.error(e); var m = (e && e.message) || String(e); if (m.indexOf('permission') >= 0 || m.indexOf('PERMISSION') >= 0) { if (typeof isAdmin === 'function' && isAdmin()) { if (typeof checkRules === 'function') checkRules().then(function () { if (S.rulesOutdated) openRulesHelp(); }); m = 'Refused by the database security rules. Checking whether they need updating…'; } else m = 'You do not have permission to do that.'; } toast(m, true); }
+function toastAction() { var a = toastAct; toastAct = null; $('toast').className = 'toast'; if (a && a.fn) a.fn(); }function fail(e) { if (e && e.code === 'view-only') return; console.error(e); var m = (e && e.message) || String(e); if (m.indexOf('permission') >= 0 || m.indexOf('PERMISSION') >= 0) { if (typeof isAdmin === 'function' && isAdmin()) { if (typeof checkRules === 'function') checkRules().then(function () { if (S.rulesOutdated) openRulesHelp(); }); m = 'Refused by the database security rules. Checking whether they need updating…'; } else m = 'You do not have permission to do that.'; } toast(m, true); }
 // Runs many separate writes, a few at a time, and reports how many failed. A batch is checked by
 // the security rules as ONE request, and Firestore allows only 20 rule look-ups per request, so a
 // batch of more than a handful of owner-only writes is refused as a whole.
@@ -897,7 +898,7 @@ VIEWS.account = {
     h += '<div class="card"><div class="acct-head"><button type="button" class="avatar-btn" onclick="pickMyPhoto()" aria-label="' + (me.photo ? 'Change' : 'Add') + ' your photo">' + avatar(me, true) + '<span class="avatar-edit">' + icon('camera', 14) + '</span></button><input type="file" id="me-photo-file" accept="image/*" class="hidden" onchange="setMyPhoto(this)"><div class="main-t"><strong>' + esc(me.name) + '</strong><span>@' + esc(me.username || '') + ' · ' + esc((me.roles || []).map(function (r) { return ROLES[r]; }).join(', ')) + (me.phone ? ' · ' + esc(me.phone) : '') + '</span></div></div>' +
       '<div class="acct-opts mt-3"><button class="btn" type="button" onclick="pickMyPhoto()">' + icon('camera') + (me.photo ? 'Change photo' : 'Add photo') + '</button>' + (me.photo ? '<button class="btn" type="button" onclick="removeMyPhoto()">Remove photo</button>' : '') + '<button class="btn" type="button" onclick="openMyPassword()">' + icon('key') + 'Change password</button>' +
       '<button class="btn danger" type="button" onclick="signOut()">' + icon('logout') + 'Sign out</button>' +
-      (isAdmin() ? '<button class="btn" type="button" onclick="go(\'admin\')">' + icon('admin') + 'Admin settings</button>' : '') + '<button class="btn" type="button" onclick="go(\'manual\')">' + icon('book') + 'How to use the app</button></div>' +
+      (isAdmin() ? '<button class="btn" type="button" onclick="go(\'admin\')">' + icon('admin') + 'Admin settings</button>' : '') + (realAdmin() ? '<button class="btn" type="button" onclick="openViewAs()">' + icon('eye') + 'View the app as…</button>' : '') + '<button class="btn" type="button" onclick="go(\'manual\')">' + icon('book') + 'How to use the app</button></div>' +
       '<div class="muted mt-2">' + (isAdmin() ? 'Change names, roles and usernames in Admin settings → Staff.' : 'To change your name, role or username, or if you forget your password, ask an admin.') + '</div></div>';
     h += '<div class="card"><h2>Appearance (this device)</h2>' +
       '<div class="field">Colour scheme<div class="acct-opts">' + ['colour', 'mono', 'cream'].map(function (k) { return opt(t === k, "setTheme('" + k + "')", THEME_NAMES[k], '<span class="sw sw-' + k + '"></span>'); }).join('') + '</div></div>' +
@@ -976,13 +977,17 @@ function boot() {
   if (obCode) showOnboard(obCode);
   auth.onAuthStateChanged(async function (user) {
     if (S.onboarding || onboardCodeFromUrl()) return;
+    // signing out (or in) always ends "Viewing as"
+    if (S.realDb) db = S.realDb;
+    S.realMe = S.realUser = S.realDb = null;
+    if (typeof paintViewBanner === 'function' && $('viewBanner')) paintViewBanner();
     S.user = user;
     if (!user) { S.me = null; stopListeners(); return checkSetupOrLogin(); }
     var tries = 0, snap;
     while (tries < 5) { try { snap = await db.collection('users').doc(user.uid).get(); if (snap.exists) break; } catch (e) {} tries++; await new Promise(function (r) { setTimeout(r, 600); }); }
     if (!snap || !snap.exists || snap.data().active === false) { await auth.signOut(); return showLogin('login', 'This login is no longer active (handed over, reset or disabled). Ask the owner.'); }
     S.me = Object.assign({ id: user.uid }, snap.data());
-    S.unsub.push(db.collection('users').doc(user.uid).onSnapshot(function (d) { if (d.exists) { S.me = Object.assign({ id: user.uid }, d.data()); if (S.me.active === false) auth.signOut(); paintMe(); scheduleRender(); } }));
+    S.unsub.push(db.collection('users').doc(user.uid).onSnapshot(function (d) { if (d.exists) { var fresh = Object.assign({ id: user.uid }, d.data()); if (S.realMe) S.realMe = fresh; else S.me = fresh; if (fresh.active === false) auth.signOut(); paintMe(); scheduleRender(); } }));
     $('boot').classList.add('hidden'); $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     paintMe(); startListeners();
     var h = (location.hash || '').replace('#', '');

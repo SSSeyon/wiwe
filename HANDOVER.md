@@ -477,3 +477,12 @@ This reverses the "No owner confirmation" part of section 22.
 - Check-in already takes `paid` off as "Deposit already paid", and receipts already list every payment, so both pick up the extra deposits with no changes.
 - No rules change: front desk could already add payments and update these stay fields.
 - Tested in the local mock: a 2-room booking (₦60,000 + ₦20,000) with a ₦20,000 deposit, then ₦30,000 more (split 22,500/7,500), an overpayment refused, the last ₦30,000 marking it fully paid and hiding the button, and check-in collecting ₦0.
+
+## 34. v3.9.0: admins can view the app as another role or staff member
+
+- **Me → View the app as…** (admins only): pick a role (Manager, Front desk, Housekeeping, Maintenance) or a non-admin staff member. The app then shows their pages, home, bell and manual. An orange banner at the top says who you are viewing as, with Switch and Exit. Signing out also ends it.
+- **How:** the admin's own `S.me`, `S.user` and `db` are kept aside in `S.realMe`, `S.realUser`, `S.realDb`. `S.me` becomes the chosen role (the admin's record with `roles: [role]`) or the person's record, and `S.user.uid` the person's id, so "assigned to you" and the bell match theirs. A role view keeps the admin's own id, so it shows no person-specific assignments.
+- **View only:** `db` is swapped for a proxy (`viewOnlyDb` in people.js) that passes reads through, makes batch `set`/`update`/`delete` do nothing, and refuses `commit`, `add`, `set`, `update`, `delete` and `runTransaction` with `{code:'view-only'}`. `fail()` ignores that code, and a toast says nothing was saved. Listeners already running keep using the real database.
+- The admin's own account listener updates `S.realMe` while viewing, so a change to their record does not end the view.
+- Limits: data is what the admin's account can read, so lists may hold records a role could not load itself (the pages still filter by role). Signing in as the person would be the only exact check of what the security rules let them read.
+- Tested in the local mock: each role's home and Admin settings access, Mary (housekeeping) seeing her own assigned task in the bell, a reservation saved while viewing as Front desk not being stored, direct writes refused, reads working, and Exit putting the admin's account and writes back.

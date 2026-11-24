@@ -350,6 +350,74 @@ function openBell() {
   }, true);
 }
 
+/* ---------- View as: an admin sees the app as a role or a staff member would. View only. ----------
+   The signed-in admin's own account, login and database are put aside (S.realMe, S.realUser, S.realDb)
+   and the app runs with the chosen role or person in S.me / S.user. Every database write goes through
+   a guard that refuses it, so nothing can be saved while viewing. Reading works as normal. */
+function realAdmin() { var me = S.realMe || S.me; return !!me && me.active !== false && (me.roles || []).indexOf('admin') >= 0; }
+function viewingAs() { return !!S.realMe; }
+var viewBlockAt = 0;
+function viewOnlyBlock() {
+  // after the action's own "saved" message, so this one is what stays on screen
+  if (Date.now() - viewBlockAt > 1500) { viewBlockAt = Date.now(); setTimeout(function () { toast('View only: nothing was saved. Exit "Viewing as" to make changes.', true); }, 80); }
+  return Promise.reject({ code: 'view-only', message: 'view-only' });
+}
+function viewOnlyDb(target) {
+  var px = new Proxy(target, { get: function (o, p) {
+    var v = o[p];
+    if (typeof v !== 'function') return v;
+    var isBatch = typeof o.commit === 'function';
+    if (p === 'set' || p === 'update' || p === 'delete' || p === 'add') return isBatch ? function () { return px; } : viewOnlyBlock;
+    if (p === 'commit' || p === 'runTransaction') return viewOnlyBlock;
+    return function () {
+      var r = v.apply(o, arguments);
+      return r && typeof r === 'object' && typeof r.then !== 'function' && (typeof r.set === 'function' || typeof r.commit === 'function' || typeof r.doc === 'function') ? viewOnlyDb(r) : r;
+    };
+  } });
+  return px;
+}
+function viewChoices() {
+  var roles = ['manager', 'frontdesk', 'housekeeping', 'maintenance'];
+  var people = sortBy(S.data.users.filter(function (u) { return u.active !== false && !isActiveAdmin(u) && u.id !== (S.realUser || S.user).uid; }), function (u) { return u.name; });
+  return { roles: roles, people: people };
+}
+function openViewAs() {
+  if (!realAdmin()) return;
+  var c = viewChoices();
+  var b = '<div class="muted mb-2">See the app exactly as they would: their pages, their bell, their manual. It is view only: you can open forms, but nothing is saved.</div>' +
+    '<h3 class="sub-h">A role</h3><div class="view-picks">' + c.roles.map(function (r) { return '<button type="button" class="btn" onclick="startViewAs(\'r:' + r + '\')">' + esc(ROLES[r]) + '</button>'; }).join('') + '</div>' +
+    '<div class="muted small mt-2">Things assigned to a particular person (cleaning tasks, repair jobs) do not show as "assigned to you" in a role view. Pick a person to see those.</div>' +
+    (c.people.length ? '<h3 class="sub-h">A staff member</h3><div class="list">' + c.people.map(function (u) {
+      return '<button type="button" class="list-row" onclick="startViewAs(\'u:' + u.id + '\')">' + avatar(u) + '<span class="main-t"><strong>' + esc(u.name) + '</strong><span>' + esc((u.roles || []).map(function (r) { return ROLES[r]; }).join(', ')) + '</span></span></button>';
+    }).join('') + '</div>' : '') +
+    (viewingAs() ? '<div class="form-actions"><button type="button" class="btn primary" onclick="stopViewAs()">Back to my own view</button></div>' : '');
+  openModal('View the app as…', b);
+}
+function startViewAs(pick) {
+  if (!realAdmin()) return;
+  if (!S.realMe) { S.realMe = S.me; S.realUser = S.user; S.realDb = db; }
+  var kind = pick.slice(0, 2), key = pick.slice(2), me, uid, label;
+  if (kind === 'r:') { me = Object.assign({}, S.realMe, { roles: [key] }); uid = S.realUser.uid; label = ROLES[key]; }
+  else {
+    var u = byId(S.data.users, key); if (!u || isActiveAdmin(u)) return toast('That person cannot be viewed', true);
+    me = Object.assign({}, u, { id: u.id }); uid = u.id; label = u.name + ' · ' + (u.roles || []).map(function (r) { return ROLES[r]; }).join(', ');
+  }
+  S.me = me; S.user = { uid: uid }; db = viewOnlyDb(S.realDb); S.viewLabel = label;
+  closeModal(); paintViewBanner(); paintMe(); go(defaultView()); render();
+}
+function stopViewAs() {
+  if (!S.realMe) return;
+  S.me = S.realMe; S.user = S.realUser; db = S.realDb; S.realMe = S.realUser = S.realDb = null; S.viewLabel = '';
+  closeModal(); paintViewBanner(); paintMe(); go('account'); render();
+}
+function paintViewBanner() {
+  var el = $('viewBanner');
+  if (!el) { el = document.createElement('div'); el.id = 'viewBanner'; el.className = 'view-banner'; el.setAttribute('role', 'status'); var app = $('app'); app.insertBefore(el, app.firstChild); }
+  document.body.classList.toggle('viewing-as', viewingAs());
+  el.classList.toggle('hidden', !viewingAs());
+  el.innerHTML = viewingAs() ? '<span>' + icon('eye', 16) + ' Viewing as <strong>' + esc(S.viewLabel) + '</strong> · view only</span><span class="row"><button type="button" class="btn small" onclick="openViewAs()">Switch</button><button type="button" class="btn small primary" onclick="stopViewAs()">Exit</button></span>' : '';
+}
+
 /* ---------- Manual: only the parts this account can use ---------- */
 var MANUAL = [
   { id: 'start', t: 'Getting around', who: 'all', p: [
