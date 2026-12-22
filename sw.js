@@ -1,13 +1,14 @@
 // Bump CACHE when you deploy changes so phones pick up the new version.
-const CACHE = 'wiwe-v3.9.0';
+const CACHE = 'wiwe-v3.9.1';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'js/core.js', 'js/front.js', 'js/ops.js', 'js/admin.js', 'js/building.js', 'js/shifts.js', 'js/phone.js', 'js/receipt.js', 'js/people.js', 'manifest.json', 'img/icon-192.png', 'img/icon-512.png', 'img/logo.png', 'img/building.jpg'];
 const SLOW_MS = 3000; // on a weak signal, stop waiting for the network after this long and use the saved copy
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
+// Other apps share this address (ssseyon.github.io) and its storage: only ever clear our own.
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('wiwe-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // App files and the Firebase/font files they load: network first (so updates arrive), the saved
 // copy when offline or when the network is too slow. Firebase data traffic is never touched;
