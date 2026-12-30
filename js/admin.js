@@ -432,7 +432,7 @@ async function purgeOldIdPhotos() {
   } catch (e) { console.warn('ID photo clean-up', e.message); }
 }
 
-/* ---------- Owner daily summary (in the app; the email version is scripts/daily-summary.mjs) ---------- */
+/* ---------- Owner daily summary (in the app) ---------- */
 function dailySummaryText(day) {
   var from = parseDate(day).getTime(), to = from + 86400000;
   function inDay(t) { return t >= from && t < to; }

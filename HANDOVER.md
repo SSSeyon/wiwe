@@ -195,6 +195,8 @@ Timestamps are epoch milliseconds. Dates are `YYYY-MM-DD` strings in local (Lago
 
 ### Daily summary email (one-time setup)
 
+> Removed on 30 Dec 2026, see section 35.
+
 `.github/workflows/daily-summary.yml` runs `scripts/daily-summary.mjs` every day at 06:30 Lagos time, for free on GitHub Actions. It reads Firestore with a service account and emails you through Gmail. To turn it on:
 
 1. **Service account key:** in the Firebase console, go to Project settings → Service accounts → Generate new private key. This downloads a JSON file. Keep it private, and never commit it.
@@ -333,6 +335,8 @@ Do this once, after publishing the rules:
 - Backup (Admin → Backup) now includes laundry, shifts and usernames.
 
 ### Emails (GitHub Actions, same four secrets)
+
+> Removed on 30 Dec 2026, see section 35.
 - `daily-summary.yml`: updated figures (POS / transfer, guests owing, refunds waiting). **On Mondays it attaches a zipped backup** of everything except photos; run it by hand with the "backup" box ticked for one any time.
 - `urgent-alerts.yml` (new, about hourly): emails only when something new needs the owner: an incident, an overstay one hour past check-out, a guest checked out owing, a refund or an expense waiting for approval. It remembers its last run in `meta/alerts`.
 - `deploy-rules.yml` (new): publishes `firestore.rules`.
@@ -486,3 +490,10 @@ This reverses the "No owner confirmation" part of section 22.
 - The admin's own account listener updates `S.realMe` while viewing, so a change to their record does not end the view.
 - Limits: data is what the admin's account can read, so lists may hold records a role could not load itself (the pages still filter by role). Signing in as the person would be the only exact check of what the security rules let them read.
 - Tested in the local mock: each role's home and Admin settings access, Mary (housekeeping) seeing her own assigned task in the bell, a reservation saved while viewing as Front desk not being stored, direct writes refused, reads working, and Exit putting the admin's account and writes back.
+
+## 35. The three GitHub jobs are removed (30 Dec 2026)
+
+- The owner chose not to use them, so `deploy-rules.yml`, `urgent-alerts.yml`, `daily-summary.yml` and their scripts in `scripts/` are deleted. No GitHub secrets are needed. The app itself did not change (still v3.9.0).
+- **Security rules** are now always published by hand: paste `firestore.rules` into Firebase console > Firestore Database > Rules, then Publish. Say so in every release that changes them.
+- **Backups:** the Monday backup attached to the daily summary email is gone too. Use Admin settings > Backup.
+- To bring the jobs back, restore the files from commit `1cb4489` and add the four secrets listed under "Daily summary email".
