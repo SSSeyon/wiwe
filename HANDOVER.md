@@ -493,7 +493,7 @@ This reverses the "No owner confirmation" part of section 22.
 
 ## 35. The three GitHub jobs are removed (30 Dec 2026)
 
-- The owner chose not to use them, so `deploy-rules.yml`, `urgent-alerts.yml`, `daily-summary.yml` and their scripts in `scripts/` are deleted. No GitHub secrets are needed. The app itself did not change (still v3.9.0).
+- The owner chose not to use them, so `deploy-rules.yml`, `urgent-alerts.yml`, `daily-summary.yml` and their scripts in `scripts/` are deleted. No GitHub secrets are needed. The app itself did not change (still v3.9.1, which on 22 Dec limited cache clearing to this app's own offline copy).
 - **Security rules** are now always published by hand: paste `firestore.rules` into Firebase console > Firestore Database > Rules, then Publish. Say so in every release that changes them.
 - **Backups:** the Monday backup attached to the daily summary email is gone too. Use Admin settings > Backup.
 - To bring the jobs back, restore the files from commit `1cb4489` and add the four secrets listed under "Daily summary email".
