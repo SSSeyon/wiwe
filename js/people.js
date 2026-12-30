@@ -433,6 +433,8 @@ var MANUAL = [
     'On the Me page you can also pick the colour scheme, dark mode, text size and which page the app opens on.'] },
   { id: 'board', t: 'Room board', who: ['manager', 'frontdesk'], p: [
     'Every room and its status: Ready, Occupied, Reserved, Cleaning, Inspection or Out of order. Use the filters or switch to the list view.',
+    'On the picture, solid cards are the front rooms and see-through cards are the back rooms. A red ! means the guest owes money, is due out today or has overstayed.',
+    '3D shows the whole compound. Turn it from above, or choose Walk through: hold the arrows or tap the floor to walk, or pick a room under Take me to.',
     'Tap a room to see the guest, the next step for that room, and actions such as check in, check out or report a fault.'] },
   { id: 'checkin', t: 'Checking a guest in', who: ['manager', 'frontdesk'], p: [
     'Press + Check in guest (or Do → Check in guest). Pick the room or several rooms for a group, enter the guest details and dates.',

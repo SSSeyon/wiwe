@@ -1,4 +1,4 @@
-const APP_VERSION = '3.9.1';
+const APP_VERSION = '3.10.0';
 
 /* =========================================================
    Constants
@@ -115,6 +115,7 @@ async function sha256(text) { var buf = await crypto.subtle.digest('SHA-256', ne
 function newId(col) { return db.collection(col).doc().id; }
 
 var ICONS = {
+  cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   today: '<path d="M3 11l9-8 9 8v10H3z"/>',
   shift: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   building: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-4h6v4M8 10h2M14 10h2M8 14h2M14 14h2"/>',

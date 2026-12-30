@@ -377,17 +377,8 @@ body.dark-mode .b3d-host{background:#1C2126}
 @media (max-width:900px){.bp-grid{grid-template-columns:minmax(0,1fr)}}
 .bp-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 .bp-plan h2,.bp-front h2{margin-bottom:6px}
-.bp-svg{width:100%;height:auto;display:block}
-.bp-room{cursor:pointer;outline:none}
-.bp-room:hover rect:first-child{filter:brightness(.96)}
-.bp-room:focus-visible rect:first-child{stroke:#E5007E;stroke-width:5}
-.bp-focus{animation:bpPulse 1s ease-in-out 4}
-@keyframes bpPulse{50%{opacity:.25}}
 .bp-find{min-width:190px}
 .bp-card{max-width:480px;width:100%;margin:0 auto;padding:14px 10px}
-.bp-room:hover>rect:nth-of-type(1),.bp-room:hover>rect:nth-of-type(2){filter:brightness(1.06)}
-.bp-room:focus-visible{outline:none}
-.bp-room:focus-visible>rect:last-of-type{stroke:#E5007E}
 
 /* ---------- reservations calendar ---------- */
 .cal{table-layout:fixed;min-width:860px;font-size:0.75rem}
@@ -783,17 +774,42 @@ form.stepped:not(.last) .step-final{display:none}
 .lg-key{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-xs);color:var(--dim);padding:0 4px}
 [data-st=ready]{--c:var(--t-ready)}[data-st=reserved]{--c:var(--t-reserved)}[data-st=occupied]{--c:var(--t-occupied)}[data-st=dirty]{--c:var(--t-dirty)}
 [data-st=cleaning],[data-st=inspect]{--c:var(--t-cleaning)}[data-st=ooo]{--c:var(--t-ooo)}[data-st=attn]{--c:var(--t-attn)}
-.bp-room{--ink:#fff}
-.bp-room[data-st=cleaning],.bp-room[data-st=inspect]{--ink:#161616}
-.bp-room .tl{fill:var(--c)}
-.bp-room .tx{fill:var(--ink);font-family:'Space Grotesk',Inter,sans-serif}
-.bp-room .bdg{fill:var(--t-attn);stroke:#fff;stroke-width:.8}
-.bp-room .bdg-t{fill:#fff;font-family:Inter,sans-serif}
-.bp-room:focus-visible .tl{stroke:var(--brand);stroke-width:4}
-.bp-room.dim{opacity:.18}
-.bp-focus{stroke:var(--brand)}
-.bp-empty{fill:var(--t-empty);stroke:var(--t-empty-line)}
-.bp-card{max-width:520px}
+.bp-card{max-width:520px;padding:0;overflow:hidden}
+/* the building picture and its room cards (js/building.js). Sizes are in cqw: a share of the picture's width */
+.wb,.wb3-box{position:relative;container-type:inline-size;background:linear-gradient(#8FBFE6,#DCEBF5 70%)}
+.wb img{display:block;width:100%;height:auto}
+.wb-rail{position:absolute;inset:0;z-index:2;pointer-events:none;background:url(img/board-rail.webp) 0 0/100% 100%}
+.wb-fl{position:absolute;left:.4cqw;font:700 2.7cqw/1.1 'Space Grotesk',Inter,sans-serif;background:#17130C;color:#fff;border-radius:5px;padding:.5cqw 1cqw}
+.wr{--k:color-mix(in srgb,var(--c) 80%,#000);--ink:#fff;position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;margin:0;border:0;border-radius:5px;background:var(--k);color:var(--ink);text-align:center;line-height:1.1;cursor:pointer;transition:opacity .15s}
+.wr:is([data-st=dirty],[data-st=cleaning],[data-st=inspect]){--k:var(--c);--ink:#17130C}
+.wr b{font:700 3.5cqw/1 'Space Grotesk',Inter,sans-serif}.wr span{font-size:2.45cqw;font-weight:600;white-space:nowrap;margin-top:.1cqw}
+.wr u{position:absolute;right:-1.5cqw;top:-1.5cqw;background:var(--t-attn);color:#fff;font-size:2.1cqw;line-height:1.1;font-weight:700;text-decoration:none;padding:.35cqw 1.1cqw;border-radius:9px;box-shadow:0 0 0 1.5px #fff}
+.wr.dim{opacity:.15}.wr.focus{outline:3px solid #E5007E;outline-offset:1px;animation:bpPulse 1s ease-in-out 4}
+.wr:focus-visible{outline:3px solid #17130C;outline-offset:2px}
+@keyframes bpPulse{50%{opacity:.25}}
+.wb .wr::after{content:'';position:absolute;inset:0 -.8cqw -1cqw}
+.wb .wr:is([data-p='0'],[data-p='1']){z-index:3;box-shadow:0 0 0 1px #fff,.3cqw .6cqw 0 #0003,.7cqw 1.2cqw 7px #0006}
+/* back rooms: see-through; the side ones tipped backwards, the middle ones upright behind their railing */
+.wb .wr:is([data-p='2'],[data-p='3'],[data-p='4']){z-index:1;background:color-mix(in srgb,var(--k) 76%,transparent);box-shadow:0 0 0 1px #ffffffb0;justify-content:flex-start}
+.wb .wr:is([data-p='2'],[data-p='4']){flex-direction:row;justify-content:center;align-items:flex-start;gap:.8cqw;padding-top:.75cqw;transform-origin:50% 100%;transform:perspective(40cqw) rotateX(30deg)}
+.wb .wr:is([data-p='2'],[data-p='4']) b{font-size:3.6cqw}.wb .wr:is([data-p='2'],[data-p='4']) span{font-size:2.85cqw;margin-top:.5cqw}.wb .wr.lg-t:is([data-p='2'],[data-p='4']) span{font-size:2.55cqw;margin-top:.7cqw}
+.wb .wr:is([data-p='2'],[data-p='4'])::after{inset:-2.4cqw 0 0}
+.wb .wr[data-p='3']{padding-top:.5cqw;box-shadow:0 0 0 1px #ffffff90,inset 0 1.4cqw 1.4cqw -1cqw #0007}.wb .wr[data-p='3'] b{font-size:3.4cqw}.wb .wr[data-p='3'] span{font-size:2.5cqw}
+/* the 3D view and the walk through it (js/3d) */
+.wb3 [hidden]{display:none!important}
+.wb3-bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px}.wb3-bar .seg{flex:1 1 100%}.wb3-bar .seg button{flex:1;justify-content:center;min-height:42px}
+.wb3-to{display:flex;gap:8px;flex:1}.wb3-to select{flex:1;min-width:0}.wb3-to .btn{flex:none}
+.wb3-box{aspect-ratio:1/1;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.wb3-box.in{aspect-ratio:4/5;touch-action:none}
+.wb3-box canvas{display:block;position:absolute;inset:0}.wb3-tags{position:absolute;inset:0}
+.wb3-box .wr{left:0;top:0;padding:.8cqw 1.7cqw;box-shadow:0 0 0 1.5px #ffffffe0,0 3px 6px #0006}.wb3-box .wr b{font-size:4cqw}.wb3-box .wr span{font-size:2.8cqw}
+.wb3-box .wr.far{opacity:.42;padding:.4cqw 1cqw}.wb3-box .wr.far b{font-size:3.2cqw}.wb3-box .wr.num{padding:.7cqw 1.4cqw}.wb3-box .wr.num b{font-size:3.6cqw}.wb3-box .wr:is(.far,.num) span,.wb3-box .wr.far u{display:none}.wb3-box .wr.dim{opacity:.12}
+.wb3-msg{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:20px;text-align:center;color:#17130C;font-weight:600;pointer-events:none}
+.wb3-cap{position:absolute;left:10px;top:10px;margin:0;max-width:calc(100% - 20px);background:#17130Ce6;color:#fff;border-radius:10px;padding:7px 12px;font-size:.875rem;font-weight:600;line-height:1.35;z-index:600;pointer-events:none}
+.wb3-box :is(.wb3-z,.wb3-v,.wb3-p){position:absolute;z-index:700;display:grid;gap:6px}.wb3-box :is(.wb3-z,.wb3-v,.wb3-p) button{border:0;padding:0;background:#fffffff0;color:#17130C;border-radius:10px;font:600 15px Inter,sans-serif;min-height:44px;cursor:pointer}
+.wb3-box .wb3-z{right:10px;top:10px;grid-template-columns:44px}.wb3-box .wb3-z button{font-size:22px}
+.wb3-box .wb3-v{inset:auto 10px 10px;grid-template-columns:repeat(4,1fr)}
+.wb3-box .wb3-p{right:10px;bottom:10px;grid-template-columns:repeat(3,52px);touch-action:none}.wb3-box .wb3-p button{height:52px;font-size:24px;touch-action:none;-webkit-touch-callout:none}.wb3-box .wb3-p [data-h=b]{grid-column:2}.wb3-box .wb3-p button.on{background:#F4C430}
+.wb3-box :is(.wb3-z,.wb3-v,.wb3-p) button:focus-visible{outline:3px solid #17130C;outline-offset:2px}
 /* room list (the other way to see the board) */
 .room-list{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .rl-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:var(--sp-3);align-items:center;width:100%;text-align:left;padding:10px 14px 10px 12px;min-height:58px;border:none;border-bottom:1px solid var(--border);border-left:5px solid var(--c);background:var(--card);color:var(--text);cursor:pointer;font:inherit}

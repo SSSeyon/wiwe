@@ -497,3 +497,18 @@ This reverses the "No owner confirmation" part of section 22.
 - **Security rules** are now always published by hand: paste `firestore.rules` into Firebase console > Firestore Database > Rules, then Publish. Say so in every release that changes them.
 - **Backups:** the Monday backup attached to the daily summary email is gone too. Use Admin settings > Backup.
 - To bring the jobs back, restore the files from commit `1cb4489` and add the four secrets listed under "Daily summary email".
+
+## 36. v3.10.0: the new room board (30 Dec 2026). Replaces the drawing in section 11.
+
+- **Building** (the one that opens): `img/board-day.webp`, a render of the block, with a card per room placed in metres by `BP_AT` in `js/building.js`. Every card has the room number and the guest's first name, or the status. Always daytime.
+  - Front rooms (positions 1 and 2) are solid cards on the **side wings**. The tall windows left of the arch are the staircase and the small ones on its right are the walkway, so they carry no cards.
+  - Back rooms are see-through: positions 3 and 5 tip backwards behind the front cards; position 4 stands just behind the balcony railing (`img/board-rail.webp`, laid over the cards).
+  - The filters, Find a room, red ! and tap to open work as before. The cooking-pot icon is no longer on the picture.
+- **3D** (a switch, never the one that opens): files in `js/3d/`, about 1.4 MB, fetched only when someone opens it and then kept by the service worker. three.js r128 (MIT) is included, so no outside site is needed.
+  - **From above:** turn the whole compound, zoom, and jump to Road, Right, Back or Left.
+  - **Walk through:** from the gate to every room, with arrows, taps on the floor, Take me to, and Tour all rooms. Door cards open the room.
+  - `render()` redraws the page on every data change, so the 3D view lives in its own element (`B3.el`) that `afterRender()` puts back. If 3D cannot load, the board returns to the picture with a message.
+- **Room numbers:** the 3D code knows rooms by slot, 101 + floor x 5 + position (0 to 4), and `b3Rooms()` maps the real rooms to slots, so other numbers work. Kitchens you can walk into follow the room type's "Has a kitchen". The picture and model have three floors of five rooms; anything beyond that shows a note and appears in List.
+- **The model** is made by `tools/building-model.py` (Blender's `bpy`; modes day, rail, export). The picture is stretched 18% taller than life at the owner's request, so resize new day and rail renders to 1400 x 1246.
+- **Estimated, not confirmed by the owner:** the inside layout (stairs left, reception right), sizes and the back of the building. Bathrooms are not shown.
+- No rules change. Tested in a local copy with made-up data (Chromium, 375 px and 1280 px): tapping all 15 cards, filters, find, list, dark mode, housekeeping's view, other room numbers and a 16th room, 3D load failure, and a walk from the gate to 113 while the page kept redrawing. Not yet tried on a real phone.
